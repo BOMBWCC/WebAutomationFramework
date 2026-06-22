@@ -1,11 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
-import { env } from './config/env';
+import { loadConfig } from './framework/config/load-config';
 
 const isHeaded = process.env.PW_HEADED === '1';
 const useChromeChannel = process.env.PW_CHROME === '1';
+const config = loadConfig();
 
 export default defineConfig({
-  globalSetup: require.resolve('./global.setup'),
+  globalSetup: require.resolve('./framework/global.setup'),
+  globalTeardown: require.resolve('./framework/global.teardown'),
   testDir: './tests',
   timeout: 30 * 1000,
   expect: {
@@ -17,11 +19,12 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
   ],
   grepInvert: process.env.PW_GREP_INVERT ? new RegExp(process.env.PW_GREP_INVERT) : undefined,
   grep: process.env.PW_GREP ? new RegExp(process.env.PW_GREP) : undefined,
   use: {
-    baseURL: env.baseUrl,
+    baseURL: config.baseUrl,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
