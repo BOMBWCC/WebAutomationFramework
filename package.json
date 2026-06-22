@@ -1,0 +1,29 @@
+{
+  "name": "newbee-mall-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:headed": "playwright test --headed",
+    "test:chrome": "PW_CHROME=1 PW_HEADED=1 playwright test",
+    "test:smoke:chrome": "PW_CHROME=1 PW_HEADED=1 playwright test --grep @smoke",
+    "test:debug": "playwright test --debug",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report",
+    "auth": "tsx global.setup.ts",
+    "auth:chrome": "PW_CHROME=1 PW_HEADED=1 tsx global.setup.ts",
+    "seed": "tsx scripts/seed-test-data.ts",
+    "verify": "tsx scripts/seed-test-data.ts",
+    "clean": "tsx scripts/clean-test-data.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.54.2",
+    "@types/node": "^24.0.1",
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.14.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
