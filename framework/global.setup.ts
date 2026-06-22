@@ -32,3 +32,10 @@ export default async function globalSetup(fullConfig: FullConfig): Promise<void>
     await browser.close();
   }
 }
+
+if (require.main === module) {
+  globalSetup({} as FullConfig).catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
