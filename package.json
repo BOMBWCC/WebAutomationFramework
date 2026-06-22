@@ -10,6 +10,9 @@
     "test:chrome": "PW_CHROME=1 PW_HEADED=1 playwright test",
     "test:smoke:chrome": "PW_CHROME=1 PW_HEADED=1 playwright test --grep @smoke",
     "test:debug": "playwright test --debug",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "check": "npm run typecheck && npm run test:unit",
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report",
     "auth": "tsx global.setup.ts",
@@ -24,6 +27,10 @@
     "dotenv": "^16.4.5",
     "mysql2": "^3.14.1",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.6"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
   }
 }

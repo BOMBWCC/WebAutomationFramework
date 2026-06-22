@@ -23,6 +23,11 @@
     "scripts/**/*.ts",
     "test-data/**/*.ts",
     "tests/**/*.ts",
-    "utils/**/*.ts"
+    "utils/**/*.ts",
+    "framework/**/*.ts",
+    "projects/**/*.ts",
+    "examples/**/*.ts",
+    "tools/**/*.ts",
+    "vitest.config.ts"
   ]
 }
