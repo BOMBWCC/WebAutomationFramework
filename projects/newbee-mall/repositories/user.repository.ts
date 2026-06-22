@@ -1,5 +1,5 @@
 import type { RowDataPacket } from 'mysql2/promise';
-import { DbClient } from './db.client';
+import type { DatabaseAdapter } from '../../../framework/db/types';
 
 export interface MallUser extends RowDataPacket {
   user_id: number;
@@ -12,7 +12,7 @@ export interface MallUser extends RowDataPacket {
 }
 
 export class UserRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly db: DatabaseAdapter) {}
 
   async findByLoginName(loginName: string): Promise<MallUser | null> {
     const rows = await this.db.query<MallUser>(

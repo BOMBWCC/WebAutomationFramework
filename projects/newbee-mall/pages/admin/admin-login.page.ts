@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { BasePage } from '../base.page';
+import { BasePage } from '../../../../framework/pages/base.page';
 
 export class AdminLoginPage extends BasePage {
   private readonly usernameInput: Locator;
@@ -49,4 +49,3 @@ export class AdminLoginPage extends BasePage {
     await this.page.waitForLoadState('domcontentloaded');
   }
 }
-

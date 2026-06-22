@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { CartPage } from '../../pages/mall/cart.page';
-import { GoodsDetailPage } from '../../pages/mall/goods-detail.page';
-import { MallHomePage } from '../../pages/mall/mall-home.page';
-import { OrderPage } from '../../pages/mall/order.page';
+import { CartPage } from '../pages/mall/cart.page';
+import { GoodsDetailPage } from '../pages/mall/goods-detail.page';
+import { MallHomePage } from '../pages/mall/mall-home.page';
+import { OrderPage } from '../pages/mall/order.page';
 
 export class MallOrderFlow {
   private readonly mallHomePage: MallHomePage;

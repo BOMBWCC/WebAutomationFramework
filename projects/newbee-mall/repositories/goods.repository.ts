@@ -1,6 +1,5 @@
-import type { RowDataPacket } from 'mysql2/promise';
-import { env } from '../../config/env';
-import { DbClient } from './db.client';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { DatabaseAdapter } from '../../../framework/db/types';
 
 export interface MallGoods extends RowDataPacket {
   goods_id: number;
@@ -15,7 +14,7 @@ export interface MallGoods extends RowDataPacket {
 }
 
 export class GoodsRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly db: DatabaseAdapter<ResultSetHeader>) {}
 
   async findByGoodsName(goodsName: string): Promise<MallGoods | null> {
     const rows = await this.db.query<MallGoods>(
@@ -52,10 +51,6 @@ export class GoodsRepository {
   }
 
   async cleanAutoGoods(): Promise<number> {
-    if (env.appEnv === 'prod') {
-      throw new Error('生产环境禁止清理 AUTO_ 商品');
-    }
-
     const result = await this.db.execute(
       `DELETE FROM tb_newbee_mall_goods_info
        WHERE goods_name LIKE 'AUTO\\_%' ESCAPE '\\'`,

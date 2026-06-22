@@ -1,9 +1,11 @@
-import { env } from '../../config/env';
-import { test, expect } from '../../fixtures/base.fixture';
-import { orderData } from '../../test-data/orders';
+import { loadNewbeeMallEnvironment } from '../config';
+import { orderData } from '../data/orders';
+import { test, expect } from '../fixtures/test';
+
+const projectEnv = loadNewbeeMallEnvironment();
 
 test.describe('前台商城下单流程', () => {
-  test.use({ storageState: 'auth/mall-user.storageState.json' });
+  test.use({ role: 'buyer' });
 
   test('@smoke 用户可以搜索商品并提交订单，数据库生成订单记录', async ({
     mallOrderFlow,
@@ -11,8 +13,8 @@ test.describe('前台商城下单流程', () => {
     goodsRepo,
     orderRepo,
   }) => {
-    const user = await userRepo.findByLoginName(env.mallUser.username);
-    expect(user, `测试用户 ${env.mallUser.username} 在数据库中不存在`).not.toBeNull();
+    const user = await userRepo.findByLoginName(projectEnv.mallUsername);
+    expect(user, `测试用户 ${projectEnv.mallUsername} 在数据库中不存在`).not.toBeNull();
 
     const goods = await goodsRepo.findAvailableGoods();
     expect(goods, '未找到可售商品，请确保数据库中有上架且有库存的商品').not.toBeNull();

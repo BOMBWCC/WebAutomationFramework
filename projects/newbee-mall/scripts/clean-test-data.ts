@@ -1,14 +1,15 @@
-import { GoodsRepository } from '../clients/db/goods.repository';
-import { OrderRepository } from '../clients/db/order.repository';
-import { DbClient } from '../clients/db/db.client';
-import { env } from '../config/env';
+import { loadConfig } from '../../../framework/config/load-config';
+import { MysqlAdapter } from '../../../framework/db/mysql.adapter';
+import { GoodsRepository } from '../repositories/goods.repository';
+import { OrderRepository } from '../repositories/order.repository';
 
 async function main(): Promise<void> {
-  if (env.appEnv === 'prod') {
+  const config = loadConfig();
+  if (config.appEnv === 'prod') {
     throw new Error('生产环境禁止执行清理脚本');
   }
 
-  const db = new DbClient();
+  const db = new MysqlAdapter(config.db, config.appEnv);
   await db.connect();
 
   try {

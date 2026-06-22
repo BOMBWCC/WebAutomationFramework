@@ -19,15 +19,17 @@
     "generate:spec": "tsx tools/generate.ts spec",
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report",
-    "auth": "tsx global.setup.ts",
-    "auth:chrome": "PW_CHROME=1 PW_HEADED=1 tsx global.setup.ts",
-    "seed": "tsx scripts/seed-test-data.ts",
-    "verify": "tsx scripts/seed-test-data.ts",
-    "clean": "tsx scripts/clean-test-data.ts"
+    "auth": "cross-env AUTH_ENABLED=true tsx framework/global.setup.ts",
+    "auth:newbee": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true tsx framework/global.setup.ts",
+    "auth:newbee:chrome": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true PW_HEADED=1 tsx framework/global.setup.ts",
+    "seed:newbee": "cross-env DB_ENABLED=true tsx projects/newbee-mall/scripts/seed-test-data.ts",
+    "clean:newbee": "cross-env DB_ENABLED=true tsx projects/newbee-mall/scripts/clean-test-data.ts",
+    "test:newbee:smoke": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true DB_ENABLED=true playwright test --config projects/newbee-mall/playwright.config.ts --grep @smoke"
   },
   "devDependencies": {
     "@playwright/test": "^1.54.2",
     "@types/node": "^24.0.1",
+    "cross-env": "^7.0.3",
     "dotenv": "^16.4.5",
     "mysql2": "^3.14.1",
     "tsx": "^4.19.4",

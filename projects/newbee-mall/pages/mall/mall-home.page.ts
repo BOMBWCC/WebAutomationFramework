@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { BasePage } from '../base.page';
+import { BasePage } from '../../../../framework/pages/base.page';
 
 export class MallHomePage extends BasePage {
   constructor(page: Page) {

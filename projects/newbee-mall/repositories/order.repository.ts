@@ -1,6 +1,5 @@
-import type { RowDataPacket } from 'mysql2/promise';
-import { env } from '../../config/env';
-import { DbClient } from './db.client';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { DatabaseAdapter } from '../../../framework/db/types';
 
 export interface MallOrder extends RowDataPacket {
   order_id: number;
@@ -22,7 +21,7 @@ export interface MallOrderItem extends RowDataPacket {
 }
 
 export class OrderRepository {
-  constructor(private readonly db: DbClient) {}
+  constructor(private readonly db: DatabaseAdapter<ResultSetHeader>) {}
 
   async findByOrderNo(orderNo: string): Promise<MallOrder | null> {
     const rows = await this.db.query<MallOrder>(
@@ -70,10 +69,6 @@ export class OrderRepository {
   }
 
   async cleanAutoOrders(): Promise<{ orderItems: number; orders: number }> {
-    if (env.appEnv === 'prod') {
-      throw new Error('生产环境禁止清理 AUTO_ 订单');
-    }
-
     const orderIds = await this.db.query<{ order_id: number } & RowDataPacket>(
       `SELECT order_id
        FROM tb_newbee_mall_order
