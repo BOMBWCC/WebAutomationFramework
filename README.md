@@ -1,154 +1,212 @@
-# Web E2E 自动化测试框架
+# 可复用 Web E2E 测试模板
 
-基于 Playwright Test + TypeScript 的通用 Web E2E 自动化测试框架。当前阶段使用 `newbee-mall` 作为样例项目和验证场，重点验证前台下单流程、MySQL 数据库校验、登录态复用和 smoke 执行能力；后续框架能力应沉淀为可迁移到其他 Web 项目的通用能力。
+基于 Playwright Test 和 TypeScript 的可复用 Web 自动化测试模板。框架核心只要求 `BASE_URL`；认证、API、MySQL、数据准备和项目生命周期均按需启用。
 
-## 项目特性
+接入新项目后，日常工作集中在三个目录：
 
-- Playwright + TypeScript
-- POM 页面对象模式
-- Flow 业务流程层
-- Fixtures 注入 `page`、`flow`、`db repository`
-- MySQL 数据库校验
-- `.env.test` 环境配置
-- `storageState` 登录态复用
-- `@smoke` / `@regression` 标签
-- 失败保留 trace / screenshot / video
-- HTML Report
-- 预留 CI/CD smoke 执行能力
+- `pages/`：元素定位和页面操作。
+- `flows/`：跨页面业务流程。
+- `tests/`：测试场景与业务断言。
 
-## 安装依赖
+`projects/newbee-mall/` 仅是完整参考实现，不属于框架核心。
+
+## 快速开始
 
 ```bash
 npm install
 npx playwright install chromium
+npm run check
+npm test
 ```
 
-## 配置 `.env.test`
+根命令会启动 `examples/minimal/server.ts`，运行一条不依赖登录、API 或数据库的 smoke 用例。
 
-根据实际环境修改根目录下的 `.env.test`：
+## 新项目配置
+
+复制示例配置：
+
+```bash
+cp .env.example .env.test
+```
+
+最小配置：
 
 ```env
-APP_ENV=test
-BASE_URL=http://127.0.0.1:28089
-MALL_BASE_URL=http://127.0.0.1:28089
-ADMIN_BASE_URL=http://127.0.0.1:28089/admin
+TEST_ENV=test
+BASE_URL=https://test.example.com
+AUTH_ENABLED=false
+API_ENABLED=false
+DB_ENABLED=false
+```
+
+通过 `TEST_ENV=dev|test|staging` 选择 `.env.<环境>`。CI 环境变量优先于文件配置。
+
+```bash
+TEST_ENV=staging npm run doctor
+TEST_ENV=staging npm run test:smoke
+```
+
+`npm run doctor` 检查配置、Chromium 安装和目标 URL 可达性，并为失败项给出修复提示。
+
+## 推荐目录
+
+```text
+framework/                   通用框架内核，不放业务代码
+pages/                       当前项目页面对象
+flows/                       当前项目业务流程
+tests/                       当前项目测试用例
+projects/newbee-mall/        newbee-mall 参考项目
+tools/                       doctor 与代码生成器
+examples/minimal/            零外部依赖验证站点
+```
+
+## 编写 Page、Flow 和 Spec
+
+生成规范骨架：
+
+```bash
+npm run generate:page -- Login
+npm run generate:flow -- Checkout
+npm run generate:spec -- checkout
+```
+
+生成器不会覆盖已有文件，也不会猜测业务定位器。
+
+页面对象只负责定位器和页面操作：
+
+```ts
+export class LoginPage extends BasePage {
+  readonly username = this.page.getByLabel('用户名');
+  readonly password = this.page.getByLabel('密码');
+  readonly submit = this.page.getByRole('button', { name: '登录' });
+}
+```
+
+Flow 组合页面操作，Spec 只表达场景、数据和断言。所有 Spec 必须从 `framework/fixtures/test` 或项目专属 Fixture 导入 `test` 和 `expect`。
+
+## 多角色认证
+
+项目配置实现 `ProjectAdapter`，为每个角色注册认证适配器和账号：
+
+```ts
+export default {
+  name: 'my-project',
+  roles: {
+    buyer: { adapter: buyerAuth, accounts: [buyerAccount] },
+    admin: { adapter: adminAuth, accounts: [adminAccount] },
+  },
+};
+```
+
+用例只选择角色：
+
+```ts
+test.use({ role: 'buyer' });
+```
+
+登录态按环境、角色、账号隔离到 `auth/<环境>/<角色>/`。账号密码登录由项目适配器实现；以后接入 SSO、OAuth、验证码或短信时，继续实现同一个 `AuthAdapter` 接口即可。
+
+## 可选 API 与数据库
+
+启用 API：
+
+```env
+API_ENABLED=true
+API_BASE_URL=https://test.example.com/api
+```
+
+Fixture 提供 `api` 客户端，统一合并 Header、检查非 2xx 响应并释放请求上下文。具体接口仍应封装在项目 API Client 中。
+
+启用 MySQL：
+
+```env
+DB_ENABLED=true
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=change_me
-DB_NAME=newbee_mall_db
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=123456
-MALL_USERNAME=test_user
-MALL_PASSWORD=123456
+DB_NAME=app_test
 ```
 
-## 生成登录态
+SQL 只写在项目 Repository 中。`APP_ENV=prod` 时，框架拒绝 UPDATE、DELETE、TRUNCATE 和 DROP。
 
-```bash
-npm run auth
+## 测试数据清理
+
+创建数据后立即登记清理动作：
+
+```ts
+test('creates an order', async ({ cleanup }) => {
+  const order = await createOrder();
+  cleanup.register(`order:${order.id}`, () => deleteOrder(order.id));
+});
 ```
 
-命令会直接执行 `global.setup.ts`，分别登录前台用户和后台管理员，并生成：
+清理动作逆序执行。多个清理失败会被聚合并附加到报告，不会遮蔽原始用例失败。
 
-- `auth/mall-user.storageState.json`
-- `auth/admin.storageState.json`
+## 定位器与等待规范
 
-如果你希望执行时直接拉起本机 Chrome，可使用：
+优先级：`getByRole`、`getByLabel`、`getByTestId`、稳定属性，最后才使用 CSS 结构和模糊文本。
 
-```bash
-npm run auth:chrome
-```
+- 禁止提交固定 `waitForTimeout`。
+- 页面跳转使用 Playwright 导航和可见性断言。
+- Spec 不写定位器、不写 SQL、不重复登录步骤。
+- Page 不编排跨页面业务。
+- Flow 不直接包含数据库实现细节。
 
-## 执行 smoke
+## 失败诊断与报告
 
-```bash
-npm run seed
-npm run auth
-npm run test:smoke
-```
+失败默认保留 screenshot、video 和 trace。Fixture 额外收集：
 
-如果你想本地联调时直接看到 Chrome 窗口：
+- 浏览器 Console error。
+- 未处理 Page error。
+- 失败网络请求。
+- 当前 URL 和诊断附件。
 
-```bash
-npm run test:chrome
-npm run test:smoke:chrome
-```
-
-## 查看报告
+密码、Authorization、Token、Cookie、Secret 和项目声明的敏感字段在附件中脱敏。
 
 ```bash
 npm run report
 ```
 
-## 目录结构
+产物位于 `playwright-report/` 和 `test-results/`，JUnit 输出为 `test-results/junit.xml`。
 
-```text
-newbee-mall-e2e/
-├── tests/
-├── pages/
-├── flows/
-├── fixtures/
-├── clients/db/
-├── test-data/
-├── config/
-├── utils/
-├── auth/
-├── scripts/
-├── playwright.config.ts
-├── global.setup.ts
-├── package.json
-└── .env.test
-```
-
-## 数据库校验说明
-
-- `DbClient` 基于 `mysql2/promise`
-- Repository 统一封装 SQL，Spec 不直接写 SQL
-- 当前已实现：
-  - `UserRepository`
-  - `GoodsRepository`
-  - `OrderRepository`
-- smoke 用例会校验：
-  - 用户存在
-  - 商品可售
-  - 订单主表生成
-  - 订单明细表生成
-
-## 测试数据规范
-
-- 自动化创建的数据统一使用 `AUTO_` 前缀
-- 禁止在生产环境执行清理脚本
-- 禁止删除非 `AUTO_` 前缀数据
-- 禁止在 spec 文件中直接写 `DELETE SQL`
-
-## CI/CD 说明
-
-当前阶段已具备最小 smoke 执行能力，CI 中建议使用以下步骤：
+## 常用命令
 
 ```bash
-npm ci
-npx playwright install --with-deps chromium
-npm run seed
-npm run auth
+npm run check                 # TypeScript + 框架单元测试
+npm run doctor                # 环境就绪检查
+npm test                      # 最小示例 E2E
 npm run test:smoke
+npm run test:regression
+npm run test:headed
+npm run test:debug
+npm run report
 ```
 
-可将 `playwright-report` 和 `test-results` 作为流水线产物归档。
+## newbee-mall 参考项目
 
-更完整的 CI/CD 部署、测试数据复用、定位器规范、报告、日志与重试方案见：
+newbee-mall 展示多角色认证、Flow、MySQL Repository 和数据库断言。根 `.env.test` 需额外提供：
 
-- [Web 自动化测试框架后续开发方案](docs/framework-development-plan.md)
+```env
+BASE_URL=http://127.0.0.1:28089
+MALL_BASE_URL=http://127.0.0.1:28089
+ADMIN_BASE_URL=http://127.0.0.1:28089/admin
+MALL_USERNAME=test_user
+MALL_PASSWORD=change_me
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=change_me
+DB_ENABLED=true
+DB_HOST=127.0.0.1
+DB_USER=root
+DB_PASSWORD=change_me
+DB_NAME=newbee_mall_db
+```
 
-## 当前已实现范围
+```bash
+npm run seed:newbee
+npm run auth:newbee
+npm run test:newbee:smoke
+npm run clean:newbee
+```
 
-- 基于 `newbee-mall` 样例项目的前台用户登录态复用
-- 基于 `newbee-mall` 样例项目的前台搜索商品并下单 Flow
-- MySQL 订单校验样例
-- smoke 用例骨架
-- 测试数据检查与 AUTO_ 清理脚本
-
-## 注意事项
-
-- 由于不同 `newbee-mall` 部署版本的前端 DOM 可能存在差异，登录页、商品页和下单页的定位器可能需要按实际页面微调。
-- 第一阶段未实现 Allure、多浏览器矩阵、复杂造数、支付链路和后台商品创建流程。
+登录页存在验证码时使用 `npm run auth:newbee:chrome`，人工完成验证码后登录态仍由框架统一保存。

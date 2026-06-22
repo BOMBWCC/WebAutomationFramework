@@ -5,4 +5,5 @@ import rootConfig from '../../playwright.config';
 export default defineConfig({
   ...rootConfig,
   testDir: './specs',
+  webServer: undefined,
 });

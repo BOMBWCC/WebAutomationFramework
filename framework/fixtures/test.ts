@@ -9,6 +9,7 @@ import { DiagnosticsCollector } from '../diagnostics/collector';
 import { CleanupRegistry } from '../lifecycle/cleanup-registry';
 import { loadActiveProject } from '../project/active-project';
 import type { ProjectAdapter } from '../project/project.config';
+import { shouldRethrowCleanupFailure } from './cleanup-policy';
 import { initializeApi, initializeDatabase } from './optional-resources';
 
 interface TestFixtures {
@@ -91,6 +92,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
           body: Buffer.from(error instanceof Error ? error.stack ?? error.message : String(error)),
           contentType: 'text/plain',
         });
+        if (shouldRethrowCleanupFailure(testInfo.status, testInfo.expectedStatus)) {
+          throw error;
+        }
       }
     }
   },
