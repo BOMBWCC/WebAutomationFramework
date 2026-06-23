@@ -37,6 +37,7 @@ export class MysqlAdapter implements DatabaseAdapter<ResultSetHeader> {
   }
 
   async query<T>(sql: string, params: QueryParameters = []): Promise<T[]> {
+    assertSqlAllowed(sql, this.appEnv);
     const pool = this.requirePool();
     const [rows] = await pool.execute(sql, [...params]);
     return rows as RowDataPacket[] as T[];

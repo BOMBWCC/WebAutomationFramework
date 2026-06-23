@@ -1,9 +1,7 @@
-import { defineConfig } from '@playwright/test';
+import path from 'node:path';
 
-import rootConfig from '../../playwright.config';
+import { createPlaywrightConfig } from '../../playwright.base.config';
 
-export default defineConfig({
-  ...rootConfig,
-  testDir: './specs',
-  webServer: undefined,
+export default createPlaywrightConfig({
+  testDir: path.join(__dirname, 'specs'),
 });

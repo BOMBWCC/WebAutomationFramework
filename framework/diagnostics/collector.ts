@@ -48,6 +48,10 @@ export class DiagnosticsCollector {
     this.page.off('pageerror', this.onPageError);
     this.page.off('requestfailed', this.onRequestFailed);
 
+    if (this.entries.length === 0 || this.testInfo.status === this.testInfo.expectedStatus) {
+      return;
+    }
+
     const payload = redact(
       {
         url: this.page.url(),

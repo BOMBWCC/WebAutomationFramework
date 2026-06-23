@@ -11,9 +11,10 @@ import type { AuthAdapter } from './types';
 function fakeContext(statePath: string): BrowserContext {
   return {
     newPage: vi.fn(async () => ({}) as Page),
-    storageState: vi.fn(async () => {
-      fs.mkdirSync(path.dirname(statePath), { recursive: true });
-      fs.writeFileSync(statePath, '{}');
+    storageState: vi.fn(async (options?: { path?: string }) => {
+      const outputPath = options?.path ?? statePath;
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+      fs.writeFileSync(outputPath, '{}');
       return { cookies: [], origins: [] };
     }),
     close: vi.fn(async () => undefined),
@@ -76,5 +77,36 @@ describe('AuthManager', () => {
 
     expect(adapter.isAuthenticated).toHaveBeenCalledOnce();
     expect(adapter.authenticate).not.toHaveBeenCalled();
+  });
+
+  it('serializes concurrent state creation for the same role and account', async () => {
+    const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
+    const statePath = path.join(authDir, 'test', 'buyer', 'alice.storageState.json');
+    const context = fakeContext(statePath);
+    const browser = { newContext: vi.fn(async () => context) } as unknown as Browser;
+    const adapter: AuthAdapter = {
+      authenticate: vi.fn(async () => undefined),
+      isAuthenticated: vi.fn(async () => fs.existsSync(statePath)),
+    };
+    const manager = new AuthManager({
+      browser,
+      environment: 'test',
+      authDir,
+      roles: {
+        buyer: {
+          adapter,
+          accounts: [{ id: 'alice', username: 'alice', password: 'secret' }],
+        },
+      },
+    });
+
+    const results = await Promise.all([
+      manager.ensureState('buyer', 'alice'),
+      manager.ensureState('buyer', 'alice'),
+    ]);
+
+    expect(results).toEqual([statePath, statePath]);
+    expect(adapter.authenticate).toHaveBeenCalledOnce();
+    expect(fs.existsSync(`${statePath}.lock`)).toBe(false);
   });
 });

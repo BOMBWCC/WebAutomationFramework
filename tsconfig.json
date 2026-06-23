@@ -14,6 +14,7 @@
   },
   "include": [
     "playwright.config.ts",
+    "playwright.base.config.ts",
     "global.setup.ts",
     "config/**/*.ts",
     "clients/**/*.ts",

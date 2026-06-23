@@ -5,13 +5,13 @@ import { expect, it, vi } from 'vitest';
 
 import { DiagnosticsCollector } from './collector';
 
-it('attaches bounded diagnostics and removes page listeners', async () => {
+it('attaches bounded diagnostics for failed tests and removes page listeners', async () => {
   const emitter = new EventEmitter();
   const page = Object.assign(emitter, {
     url: () => 'http://app.example/failure',
   }) as unknown as Page;
   const attach = vi.fn(async () => undefined);
-  const testInfo = { attach } as unknown as TestInfo;
+  const testInfo = { attach, status: 'failed', expectedStatus: 'passed' } as unknown as TestInfo;
   const collector = DiagnosticsCollector.attach(page, testInfo);
 
   for (let index = 0; index < 105; index += 1) {
@@ -31,4 +31,21 @@ it('attaches bounded diagnostics and removes page listeners', async () => {
   expect(payload.url).toBe('http://app.example/failure');
   expect(emitter.listenerCount('console')).toBe(0);
   expect(emitter.listenerCount('pageerror')).toBe(0);
+});
+
+it('skips diagnostic attachments for passing tests', async () => {
+  const emitter = new EventEmitter();
+  const page = Object.assign(emitter, {
+    url: () => 'http://app.example/success',
+  }) as unknown as Page;
+  const attach = vi.fn(async () => undefined);
+  const testInfo = { attach, status: 'passed', expectedStatus: 'passed' } as unknown as TestInfo;
+  const collector = DiagnosticsCollector.attach(page, testInfo);
+
+  emitter.emit('console', { type: () => 'error', text: () => 'expected app noise' });
+
+  await collector.dispose();
+
+  expect(attach).not.toHaveBeenCalled();
+  expect(emitter.listenerCount('console')).toBe(0);
 });

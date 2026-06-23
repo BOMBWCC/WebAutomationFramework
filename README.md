@@ -16,10 +16,10 @@
 npm install
 npx playwright install chromium
 npm run check
-npm test
+npm run test:example
 ```
 
-根命令会启动 `examples/minimal/server.ts`，运行一条不依赖登录、API 或数据库的 smoke 用例。
+`test:example` 会启动 `examples/minimal/server.ts`，运行一条不依赖登录、API 或数据库的 smoke 用例。根 `npm test` 面向真实项目，会读取 `.env.<TEST_ENV>`，不会启动示例服务。
 
 ## 新项目配置
 
@@ -47,6 +47,8 @@ TEST_ENV=staging npm run test:smoke
 ```
 
 `npm run doctor` 检查配置、Chromium 安装和目标 URL 可达性，并为失败项给出修复提示。
+
+Playwright 基础配置在 `playwright.base.config.ts`。根 `playwright.config.ts` 不绑定任何示例服务；`examples/minimal/playwright.config.ts` 只服务模板自检；业务项目可直接复用基础配置并覆盖 `testDir`、`projects` 或报告配置。
 
 ## 推荐目录
 
@@ -128,7 +130,7 @@ DB_PASSWORD=change_me
 DB_NAME=app_test
 ```
 
-SQL 只写在项目 Repository 中。`APP_ENV=prod` 时，框架拒绝 UPDATE、DELETE、TRUNCATE 和 DROP。
+SQL 只写在项目 Repository 中。`APP_ENV=prod` 时，`query()` 和 `execute()` 都只允许明确的读语句：`SELECT`、`SHOW`、`EXPLAIN`、`DESCRIBE`、`DESC`。
 
 ## 测试数据清理
 
@@ -155,7 +157,7 @@ test('creates an order', async ({ cleanup }) => {
 
 ## 失败诊断与报告
 
-失败默认保留 screenshot、video 和 trace。Fixture 额外收集：
+失败默认保留 screenshot、video 和 trace。Fixture 在用例失败且存在诊断条目时额外附加：
 
 - 浏览器 Console error。
 - 未处理 Page error。
@@ -175,8 +177,10 @@ npm run report
 ```bash
 npm run check                 # TypeScript + 框架单元测试
 npm run doctor                # 环境就绪检查
-npm test                      # 最小示例 E2E
-npm run test:smoke
+npm run test:example          # 最小示例 E2E，会启动 examples/minimal
+npm test                      # 当前项目 E2E，尊重 .env.<TEST_ENV>
+npm run test:smoke            # 当前项目 smoke，尊重 .env.<TEST_ENV>
+npm run test:example:smoke
 npm run test:regression
 npm run test:headed
 npm run test:debug
