@@ -10,6 +10,8 @@
 
 `projects/newbee-mall/` 仅是完整参考实现，不属于框架核心。
 
+建议先保留 `projects/newbee-mall/`：它提供多角色登录、项目专属 Fixture、Repository、数据准备和清理脚本的完整样例。接入真实项目稳定后，如果不再需要参考，可以删除该目录，并移除 `package.json` 中的 `*:newbee` 脚本。
+
 ## 快速开始
 
 ```bash
@@ -49,6 +51,20 @@ TEST_ENV=staging npm run test:smoke
 `npm run doctor` 检查配置、Chromium 安装和目标 URL 可达性，并为失败项给出修复提示。
 
 Playwright 基础配置在 `playwright.base.config.ts`。根 `playwright.config.ts` 不绑定任何示例服务；`examples/minimal/playwright.config.ts` 只服务模板自检；业务项目可直接复用基础配置并覆盖 `testDir`、`projects` 或报告配置。
+
+## 接入新 Web 项目
+
+最小接入路径：
+
+1. 在 `.env.test` 配置 `BASE_URL`，按需打开 `AUTH_ENABLED`、`API_ENABLED`、`DB_ENABLED`。
+2. 在 `pages/` 编写页面对象，只放定位器和单页操作。
+3. 在 `flows/` 编排业务流程，不写断言和底层 SQL。
+4. 在 `tests/` 编写用例，只表达场景、数据和断言。
+5. 运行 `npm run doctor`，再运行 `npm run test:smoke`。
+
+如果项目需要多角色登录、数据库 Repository 或项目级初始化，参考 `projects/newbee-mall/project.config.ts` 新建自己的项目适配层，并通过 `PROJECT_CONFIG=projects/<your-project>/project.config.ts` 指定。
+
+不需要认证、API 或数据库的项目，不必创建项目适配层；保持默认 Fixture 即可。
 
 ## 推荐目录
 
@@ -189,7 +205,15 @@ npm run report
 
 ## newbee-mall 参考项目
 
-newbee-mall 展示多角色认证、Flow、MySQL Repository 和数据库断言。根 `.env.test` 需额外提供：
+newbee-mall 是参考项目，不参与通用框架默认命令和 CI。它展示：
+
+- 多角色认证：商城用户与后台管理员。
+- 项目专属 Fixture：组合业务 Repository。
+- Flow：跨页面下单流程。
+- MySQL Repository：数据准备、断言与清理。
+- 独立 Playwright 配置：`projects/newbee-mall/playwright.config.ts`。
+
+运行前，根 `.env.test` 需额外提供：
 
 ```env
 BASE_URL=http://127.0.0.1:28089
