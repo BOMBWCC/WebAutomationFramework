@@ -6,6 +6,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AuthManager } from './manager';
+import { storageStatePath } from './storage-state';
 import type { AuthAdapter } from './types';
 
 function fakeContext(statePath: string): BrowserContext {
@@ -24,7 +25,7 @@ function fakeContext(statePath: string): BrowserContext {
 describe('AuthManager', () => {
   it('creates state for a configured role and account', async () => {
     const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
-    const expectedPath = path.join(authDir, 'test', 'buyer', 'alice.storageState.json');
+    const expectedPath = storageStatePath('test', 'buyer', 'alice', authDir);
     const context = fakeContext(expectedPath);
     const browser = { newContext: vi.fn(async () => context) } as unknown as Browser;
     const adapter: AuthAdapter = {
@@ -52,7 +53,7 @@ describe('AuthManager', () => {
 
   it('reuses a valid cached state without authenticating again', async () => {
     const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
-    const statePath = path.join(authDir, 'test', 'buyer', 'alice.storageState.json');
+    const statePath = storageStatePath('test', 'buyer', 'alice', authDir);
     fs.mkdirSync(path.dirname(statePath), { recursive: true });
     fs.writeFileSync(statePath, '{}');
     const context = fakeContext(statePath);
@@ -81,7 +82,7 @@ describe('AuthManager', () => {
 
   it('serializes concurrent state creation for the same role and account', async () => {
     const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
-    const statePath = path.join(authDir, 'test', 'buyer', 'alice.storageState.json');
+    const statePath = storageStatePath('test', 'buyer', 'alice', authDir);
     const context = fakeContext(statePath);
     const browser = { newContext: vi.fn(async () => context) } as unknown as Browser;
     const adapter: AuthAdapter = {
