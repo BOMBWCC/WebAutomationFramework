@@ -2,6 +2,7 @@
   "name": "playwright-web-e2e-template",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@11.5.2",
   "scripts": {
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
@@ -16,7 +17,7 @@
     "test:example:debug": "cross-env BASE_URL=http://127.0.0.1:4173 AUTH_ENABLED=false API_ENABLED=false DB_ENABLED=false playwright test --config examples/minimal/playwright.config.ts --debug",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "check": "npm run typecheck && npm run test:unit",
+    "check": "pnpm run typecheck && pnpm run test:unit",
     "doctor": "tsx tools/doctor.ts",
     "generate:page": "tsx tools/generate.ts page",
     "generate:flow": "tsx tools/generate.ts flow",
@@ -24,11 +25,9 @@
     "typecheck": "tsc --noEmit",
     "report": "playwright show-report",
     "auth": "cross-env AUTH_ENABLED=true tsx framework/global.setup.ts",
-    "auth:newbee": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true tsx framework/global.setup.ts",
-    "auth:newbee:chrome": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true PW_HEADED=1 tsx framework/global.setup.ts",
-    "seed:newbee": "cross-env DB_ENABLED=true tsx projects/newbee-mall/scripts/seed-test-data.ts",
-    "clean:newbee": "cross-env DB_ENABLED=true tsx projects/newbee-mall/scripts/clean-test-data.ts",
-    "test:newbee:smoke": "cross-env PROJECT_CONFIG=projects/newbee-mall/project.config.ts AUTH_ENABLED=true DB_ENABLED=true playwright test --config projects/newbee-mall/playwright.config.ts --grep @smoke"
+    "auth:saucedemo": "cross-env PROJECT_CONFIG=projects/saucedemo/project.config.ts AUTH_ENABLED=true tsx framework/global.setup.ts",
+    "test:saucedemo": "cross-env PROJECT_CONFIG=projects/saucedemo/project.config.ts AUTH_ENABLED=true playwright test --config projects/saucedemo/playwright.config.ts",
+    "test:saucedemo:headed": "cross-env PROJECT_CONFIG=projects/saucedemo/project.config.ts AUTH_ENABLED=true PW_HEADED=1 playwright test --config projects/saucedemo/playwright.config.ts --headed"
   },
   "devDependencies": {
     "@playwright/test": "^1.54.2",
