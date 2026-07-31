@@ -43,4 +43,22 @@ describe('runDoctor', () => {
     expect(result.ok).toBe(false);
     expect(result.checks).toContainEqual(expect.objectContaining({ name: 'chromium', ok: false }));
   });
+
+  it('fails when the target responds with an HTTP error', async () => {
+    const result = await runDoctor({
+      cwd: '/missing',
+      env: { BASE_URL: 'http://app.example' },
+      browserExecutableExists: () => true,
+      fetch: async () => ({ ok: false, status: 503 }),
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.checks).toContainEqual(
+      expect.objectContaining({
+        name: 'baseURL',
+        ok: false,
+        message: expect.stringContaining('503'),
+      }),
+    );
+  });
 });

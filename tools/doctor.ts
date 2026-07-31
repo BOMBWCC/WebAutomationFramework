@@ -44,7 +44,7 @@ export async function runDoctor(dependencies: DoctorDependencies = {}): Promise<
     ok: browserExists(),
     message: browserExists()
       ? chromium.executablePath()
-      : 'Chromium is missing; run npx playwright install chromium',
+      : 'Chromium is missing; run pnpm exec playwright install chromium',
   });
 
   const fetchUrl = dependencies.fetch ?? globalThis.fetch;
@@ -52,8 +52,10 @@ export async function runDoctor(dependencies: DoctorDependencies = {}): Promise<
     const response = await fetchUrl(config.baseUrl);
     checks.push({
       name: 'baseURL',
-      ok: true,
-      message: `${config.baseUrl} reachable${response.status ? ` (HTTP ${response.status})` : ''}`,
+      ok: response.ok,
+      message: response.ok
+        ? `${config.baseUrl} reachable${response.status ? ` (HTTP ${response.status})` : ''}`
+        : `${config.baseUrl} returned HTTP ${response.status ?? 'error'}`,
     });
   } catch (error) {
     checks.push({
