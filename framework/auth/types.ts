@@ -21,4 +21,7 @@ export interface AuthManagerOptions {
   environment: string;
   roles: Record<string, RoleConfig>;
   authDir?: string;
+  lockTimeoutMs?: number;
+  staleLockMs?: number;
+  heartbeatMs?: number;
 }

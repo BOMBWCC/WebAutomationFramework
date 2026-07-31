@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
@@ -6,9 +7,6 @@ import { storageStatePath } from './storage-state';
 import type { AuthAccount, AuthManagerOptions, RoleConfig } from './types';
 
 export class AuthManager {
-  private static readonly lockTimeoutMs = 60_000;
-  private static readonly staleLockMs = 120_000;
-
   constructor(private readonly options: AuthManagerOptions) {}
 
   async ensureState(roleName: string, accountId?: string): Promise<string> {
@@ -49,6 +47,7 @@ export class AuthManager {
 
   private async withStateLock<T>(lockPath: string, action: () => Promise<T>): Promise<T> {
     const startedAt = Date.now();
+    const owner = randomUUID();
     let handle: FileHandle | undefined;
 
     while (!handle) {
@@ -64,28 +63,50 @@ export class AuthManager {
           continue;
         }
 
-        if (Date.now() - startedAt > AuthManager.lockTimeoutMs) {
+        if (Date.now() - startedAt > (this.options.lockTimeoutMs ?? 60_000)) {
           throw new Error(`Timed out waiting for authentication state lock: ${lockPath}`);
         }
         await this.sleep(250);
       }
     }
 
+    await handle.writeFile(
+      JSON.stringify({ owner, pid: process.pid, createdAt: new Date().toISOString() }),
+    );
+    const staleLockMs = this.options.staleLockMs ?? 120_000;
+    const heartbeatMs = Math.min(this.options.heartbeatMs ?? 30_000, staleLockMs - 1);
+    const heartbeat = setInterval(() => {
+      const now = new Date();
+      void fs.utimes(lockPath, now, now).catch(() => undefined);
+    }, Math.max(1, heartbeatMs));
+    heartbeat.unref();
+
     try {
-      await handle.writeFile(
-        JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }),
-      );
       return await action();
     } finally {
+      clearInterval(heartbeat);
       await handle.close();
-      await fs.rm(lockPath, { force: true });
+      await this.removeOwnedLock(lockPath, owner);
+    }
+  }
+
+  private async removeOwnedLock(lockPath: string, owner: string): Promise<void> {
+    try {
+      const contents = JSON.parse(await fs.readFile(lockPath, 'utf8')) as { owner?: unknown };
+      if (contents.owner === owner) {
+        await fs.rm(lockPath, { force: true });
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
     }
   }
 
   private async removeStaleLock(lockPath: string): Promise<boolean> {
     try {
       const stat = await fs.stat(lockPath);
-      if (Date.now() - stat.mtimeMs <= AuthManager.staleLockMs) {
+      if (Date.now() - stat.mtimeMs <= (this.options.staleLockMs ?? 120_000)) {
         return false;
       }
       await fs.rm(lockPath, { force: true });

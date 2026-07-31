@@ -110,4 +110,98 @@ describe('AuthManager', () => {
     expect(adapter.authenticate).toHaveBeenCalledOnce();
     expect(fs.existsSync(`${statePath}.lock`)).toBe(false);
   });
+
+  it('keeps a slow authentication lock alive with heartbeats', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
+    const statePath = storageStatePath('test', 'buyer', 'alice', authDir);
+    let releaseAuthentication!: () => void;
+    const authenticationGate = new Promise<void>((resolve) => {
+      releaseAuthentication = resolve;
+    });
+    let authenticationStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      authenticationStarted = resolve;
+    });
+    const adapter: AuthAdapter = {
+      authenticate: vi.fn(async () => {
+        authenticationStarted();
+        await authenticationGate;
+      }),
+      isAuthenticated: vi.fn(async () => fs.existsSync(statePath)),
+    };
+    const browser = {
+      newContext: vi.fn(async () => fakeContext(statePath)),
+    } as unknown as Browser;
+    const manager = new AuthManager({
+      browser,
+      environment: 'test',
+      authDir,
+      roles: {
+        buyer: {
+          adapter,
+          accounts: [{ id: 'alice', username: 'alice', password: 'secret' }],
+        },
+      },
+    });
+
+    const first = manager.ensureState('buyer', 'alice');
+    await started;
+    await vi.advanceTimersByTimeAsync(130_000);
+    const second = manager.ensureState('buyer', 'alice');
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(adapter.authenticate).toHaveBeenCalledOnce();
+
+    releaseAuthentication();
+    await first;
+    await vi.advanceTimersByTimeAsync(1_000);
+    await second;
+    vi.useRealTimers();
+  });
+
+  it('does not delete a lock that has been replaced by a successor', async () => {
+    const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-auth-'));
+    const statePath = storageStatePath('test', 'buyer', 'alice', authDir);
+    const lockPath = `${statePath}.lock`;
+    let releaseAuthentication!: () => void;
+    const authenticationGate = new Promise<void>((resolve) => {
+      releaseAuthentication = resolve;
+    });
+    let authenticationStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      authenticationStarted = resolve;
+    });
+    const adapter: AuthAdapter = {
+      authenticate: vi.fn(async () => {
+        authenticationStarted();
+        await authenticationGate;
+      }),
+      isAuthenticated: vi.fn(async () => false),
+    };
+    const browser = {
+      newContext: vi.fn(async () => fakeContext(statePath)),
+    } as unknown as Browser;
+    const manager = new AuthManager({
+      browser,
+      environment: 'test',
+      authDir,
+      roles: {
+        buyer: {
+          adapter,
+          accounts: [{ id: 'alice', username: 'alice', password: 'secret' }],
+        },
+      },
+    });
+
+    const authentication = manager.ensureState('buyer', 'alice');
+    await started;
+    fs.writeFileSync(lockPath, JSON.stringify({ owner: 'successor' }));
+    releaseAuthentication();
+    await authentication;
+
+    expect(fs.existsSync(lockPath)).toBe(true);
+    fs.rmSync(lockPath, { force: true });
+  });
 });
