@@ -5,18 +5,22 @@ export type ApiRequestOptions = NonNullable<Parameters<APIRequestContext['fetch'
 export class ApiClient {
   private disposed = false;
 
+  private readonly baseUrl: string;
+
   constructor(
     private readonly context: APIRequestContext,
-    private readonly baseUrl: string,
+    baseUrl: string,
     private readonly commonHeaders: Record<string, string> = {},
-  ) {}
+  ) {
+    this.baseUrl = `${baseUrl.replace(/\/+$/, '')}/`;
+  }
 
   async request(
     method: string,
     requestPath: string,
     options: ApiRequestOptions = {},
   ): Promise<APIResponse> {
-    const url = new URL(requestPath.replace(/^\//, ''), this.baseUrl).toString();
+    const url = new URL(requestPath.replace(/^\/+/, ''), this.baseUrl).toString();
     const response = await this.context.fetch(url, {
       ...options,
       headers: {
