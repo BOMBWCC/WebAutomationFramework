@@ -13,7 +13,7 @@
 
 ## 快速开始
 
-环境要求：Node.js 20 或更高版本、pnpm 11.5.2 和 Chromium。
+环境要求：Node.js 22.13 或更高版本、pnpm 11.5.2 和 Chromium。
 
 ```bash
 pnpm install

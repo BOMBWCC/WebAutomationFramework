@@ -13,7 +13,7 @@ The repository includes two examples:
 
 ## Quick Start
 
-Requirements: Node.js 20 or newer, pnpm 11.5.2, and Chromium.
+Requirements: Node.js 22.13 or newer, pnpm 11.5.2, and Chromium.
 
 ```bash
 pnpm install
