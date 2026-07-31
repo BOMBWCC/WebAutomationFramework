@@ -1,5 +1,7 @@
 # Web 自动化测试框架后续开发方案
 
+> Historical note: this document records the original newbee-mall-era design. For current setup and usage, see `README.md` and `README_CN.md`.
+
 本文档用于整理通用 Web 自动化测试框架的后续建设方向。`newbee-mall` 只是当前阶段的样例项目和验证场，用于验证框架能力是否可落地；框架本身应保持可迁移、可扩展、可复用，不与单一业务系统深度绑定。
 
 ## 目标
